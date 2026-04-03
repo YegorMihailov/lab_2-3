@@ -2,7 +2,8 @@ import pytest, json, random, datetime
 from src.main import run_tasks
 from src.sources import GeneratorTaskSource, ApiTaskSource, FileTaskSource
 from src.models import Task
-
+from src.models import TaskQueue
+import types
 
 def test_run_tasks(tmp_path):
     """Test that all task sources return valid Task objects"""
@@ -49,6 +50,7 @@ def test_run_tasks(tmp_path):
     for source in sources:
         tasks = run_tasks(source)
         assert all(isinstance(task, Task) for task in tasks)
+        assert isinstance(tasks, TaskQueue)
 
 
 def test_wrong_source():
@@ -108,3 +110,72 @@ def test_task_ready_to_start():
     
     task.status = 'in_progress'
     assert task.ready_to_start is False
+
+def test_add_task():
+    queue = TaskQueue()
+    task1 = Task(id=1, description="Task desciption", priority=1)
+
+    queue.add_task(task1)
+    assert isinstance(list(queue)[0], Task)
+    assert len(queue) == 1
+
+def test_filters_lazy():
+    queue = TaskQueue()
+
+    task1 = Task(id=1, description="Task desciption", priority=1)
+    
+    queue.add_task(task1)
+
+    assert isinstance(queue.filter_by_priority(1), types.GeneratorType)
+
+
+def test_filter_by_priority():
+    queue = TaskQueue()
+
+    task1 = Task(id=1, description="Task desciption", priority=1)
+    task2 = Task(id=2, description="Task desciption", priority=5)
+    
+    queue.add_task(task1)
+    queue.add_task(task2)
+
+    assert len(list(queue.filter_by_priority(5))) == 1
+    assert next(queue.filter_by_priority(5)).id == 2
+
+def test_filter_by_status():
+    queue = TaskQueue()
+
+    task1 = Task(id=1, description="Task desciption", priority=1)
+    task2 = Task(id=2, description="Task desciption", priority=5)
+    
+    queue.add_task(task1)
+    queue.add_task(task2)
+
+    assert len(list(queue.filter_by_status('created'))) == 2
+
+def test_queue_repeat_iteration():
+    queue = TaskQueue()
+    queue.add_task(Task(id=1, description="Task desciption", priority=1))
+    
+    pass1 = list(queue)
+    pass2 = list(queue)
+    
+    assert len(pass1) == len(pass2) == 1
+
+def test_queue_repeat_iteration():
+    queue = TaskQueue()
+    queue.add_task(Task(id=1, description="Task desciption", priority=1))
+    
+    pass1 = list(queue)
+    pass2 = list(queue)
+    
+    assert len(pass1) == len(pass2) == 1
+
+def test_stop_iteration():
+    queue = TaskQueue()
+    queue.add_task(Task(id=1, description="Task desciption", priority=1))
+    
+    iterator = iter(queue)
+    next(iterator)
+    
+    with pytest.raises(StopIteration):
+        next(iterator)
