@@ -112,6 +112,8 @@ def test_task_ready_to_start():
     assert task.ready_to_start is False
 
 def test_add_task():
+    """Test that tasks are correctly added and stored in the queue"""
+
     queue = TaskQueue()
     task1 = Task(id=1, description="Task desciption", priority=1)
 
@@ -120,28 +122,32 @@ def test_add_task():
     assert len(queue) == 1
 
 def test_filters_lazy():
+    """Test that filtering methods return generator objects"""
+
     queue = TaskQueue()
-
     task1 = Task(id=1, description="Task desciption", priority=1)
-    
     queue.add_task(task1)
-
-    assert isinstance(queue.filter_by_priority(1), types.GeneratorType)
-
+    assert isinstance(queue.filter_by_priority(1, 5), types.GeneratorType)
 
 def test_filter_by_priority():
+    """Test if the priority filter correctly identifies tasks within priority range"""
+
     queue = TaskQueue()
 
     task1 = Task(id=1, description="Task desciption", priority=1)
-    task2 = Task(id=2, description="Task desciption", priority=5)
+    task2 = Task(id=2, description="Task desciption", priority=3)
+    task3 = Task(id=3, description="Task desciption", priority=5)
     
     queue.add_task(task1)
     queue.add_task(task2)
+    queue.add_task(task3)
 
-    assert len(list(queue.filter_by_priority(5))) == 1
-    assert next(queue.filter_by_priority(5)).id == 2
+    assert len(list(queue.filter_by_priority(2, 4))) == 1
+    assert next(queue.filter_by_priority(2, 4)).id == 2
 
 def test_filter_by_status():
+    """Test if the status filter correctly identifies tasks by status"""
+
     queue = TaskQueue()
 
     task1 = Task(id=1, description="Task desciption", priority=1)
@@ -153,15 +159,8 @@ def test_filter_by_status():
     assert len(list(queue.filter_by_status('created'))) == 2
 
 def test_queue_repeat_iteration():
-    queue = TaskQueue()
-    queue.add_task(Task(id=1, description="Task desciption", priority=1))
-    
-    pass1 = list(queue)
-    pass2 = list(queue)
-    
-    assert len(pass1) == len(pass2) == 1
+    """Test that the queue can be iterated multiple times without exhausting data"""
 
-def test_queue_repeat_iteration():
     queue = TaskQueue()
     queue.add_task(Task(id=1, description="Task desciption", priority=1))
     
@@ -171,6 +170,8 @@ def test_queue_repeat_iteration():
     assert len(pass1) == len(pass2) == 1
 
 def test_stop_iteration():
+    """Test the iterator raises StopIteration after the last element"""
+
     queue = TaskQueue()
     queue.add_task(Task(id=1, description="Task desciption", priority=1))
     
@@ -179,3 +180,7 @@ def test_stop_iteration():
     
     with pytest.raises(StopIteration):
         next(iterator)
+
+# def test_sum_compatibility():
+#     count = sum(1 for _ in queue)
+#     assert count == len(queue)
