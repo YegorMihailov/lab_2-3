@@ -1,6 +1,25 @@
 from typing import Iterator
 from .task import Task
 
+class TaskQueueIterator:
+    """Iterator for traversing TaskQueue"""
+    
+    def __init__(self, tasks: list[Task]):
+        """Initialize the iterator"""
+        self._tasks = tasks
+        self._index = 0
+
+    def __next__(self) -> Task:
+        """Return the next task in the collection"""
+
+        if self._index >= len(self._tasks):
+            raise StopIteration
+
+        task = self._tasks[self._index]
+        self._index += 1
+        
+        return task
+
 class TaskQueue:
     """A collection of Task objects"""
 
@@ -17,7 +36,7 @@ class TaskQueue:
     def __iter__(self) -> Iterator[Task]:
         """Return an iterator to allow repeatable traversal over the tasks"""
 
-        return iter(self._tasks)
+        return TaskQueueIterator(self._tasks)
     
     def filter_by_status(self, status: str) -> Iterator[Task]:
         """Yield tasks matching specific status"""
